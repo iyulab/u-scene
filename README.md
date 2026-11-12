@@ -110,7 +110,9 @@ at equal module they are proportional.
 
 ## Rules
 
-- A scene that does not validate throws a `TypeError`; nothing is drawn from bad numbers.
+- A scene that does not validate throws a `TypeError` from `renderToSvgString`; nothing is drawn from bad numbers.
+  `<u-scene>` follows the same rule without throwing inside the host's update: it draws nothing and dispatches
+  `u-scene-error` (`{ error }`, bubbling and composed).
 - Labels are shown exactly as given and are always escaped.
 - Presets reject non-finite or out-of-range model values with a `TypeError`.
 - `angleDiagram` draws angles from `RAY_ANGLE_MIN_DEG` to `RAY_ANGLE_MAX_DEG` (0 to 210

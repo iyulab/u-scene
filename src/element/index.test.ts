@@ -2,6 +2,7 @@
 import { describe, it, expect } from 'vitest';
 import './index.js';
 import type { USceneElement } from './index.js';
+import { renderToSvgString } from '../core/render.js';
 
 async function mount(scene: USceneElement['scene']): Promise<USceneElement> {
   const el = document.createElement('u-scene') as USceneElement;
@@ -24,6 +25,34 @@ describe('<u-scene>', () => {
   it('renders nothing when scene is null', async () => {
     const el = await mount(null);
     expect(el.shadowRoot!.querySelector('svg')).toBeNull();
+  });
+
+  describe('a scene that does not validate', () => {
+    const bad = { width: NaN, height: 20, nodes: [] } as unknown as USceneElement['scene'];
+
+    it('is not drawn and does not throw inside the live render', async () => {
+      const el = await mount(bad);
+      expect(el.shadowRoot!.querySelector('svg')).toBeNull();
+    });
+
+    it('is reported once through u-scene-error, with the error the static renderer throws', async () => {
+      const el = document.createElement('u-scene') as USceneElement;
+      const seen: Error[] = [];
+      el.addEventListener('u-scene-error', (e) => seen.push(e.detail.error));
+      el.scene = bad;
+      document.body.append(el);
+      await el.updateComplete;
+      expect(seen).toHaveLength(1);
+      expect(seen[0]).toBeInstanceOf(Error);
+      expect(() => renderToSvgString(bad!)).toThrow(seen[0].message);
+    });
+
+    it('draws the next valid scene again', async () => {
+      const el = await mount(bad);
+      el.scene = { width: 10, height: 20, nodes: [] };
+      await el.updateComplete;
+      expect(el.shadowRoot!.querySelector('svg')).not.toBeNull();
+    });
   });
 
   describe('handles', () => {

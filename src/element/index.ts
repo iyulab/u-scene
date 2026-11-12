@@ -12,6 +12,11 @@ const SVG_NS = 'http://www.w3.org/2000/svg';
 const HANDLE_R = 7;
 
 /** Detail of the `u-scene-param` event: the host input a handle sets and the value it was moved to. */
+export interface USceneErrorDetail {
+  /** Why the scene was not drawn (the error the static renderer throws). */
+  error: Error;
+}
+
 export interface USceneParamDetail {
   param: string;
   value: number;
@@ -27,6 +32,10 @@ export interface USceneParamDetail {
  * PageDown for ten steps, Home / End for the bounds). Moving one dispatches `u-scene-param`
  * (`{ param, value }`, bubbling and composed); the host sets its input from it and passes a new
  * scene. The element never changes the value it shows on its own.
+ *
+ * A scene that does not validate is not drawn: `renderToSvgString` throws on it, the element does not -
+ * it renders nothing and dispatches `u-scene-error` (`{ error }`, bubbling and composed), so a bad model
+ * costs the figure and never the host's update.
  */
 export class USceneElement extends LitElement {
   static properties = { scene: { attribute: false } };
@@ -57,8 +66,21 @@ export class USceneElement extends LitElement {
     this.addEventListener('pointercancel', end);
   }
 
+  /** Set by `render` when the scene did not validate; `updated` reports it once per scene. */
+  private renderError: Error | null = null;
+
   render() {
-    return this.scene ? html`${unsafeHTML(renderToSvgString(this.scene))}` : nothing;
+    this.renderError = null;
+    if (!this.scene) return nothing;
+    try {
+      return html`${unsafeHTML(renderToSvgString(this.scene))}`;
+    } catch (e) {
+      // The static function throws on a scene that does not validate - right at build time, where nothing
+      // is shown. A throw inside a live render would stop the host's whole update, so the element draws
+      // nothing and reports the error instead (`u-scene-error`).
+      this.renderError = e instanceof Error ? e : new Error(String(e));
+      return nothing;
+    }
   }
 
   /** The handle that had focus before a new scene replaced the markup — keyboard stepping goes on. */
@@ -72,6 +94,9 @@ export class USceneElement extends LitElement {
 
   protected updated(changed: PropertyValues): void {
     super.updated(changed);
+    if (this.renderError && changed.has('scene')) {
+      this.dispatchEvent(new CustomEvent<USceneErrorDetail>('u-scene-error', { detail: { error: this.renderError }, bubbles: true, composed: true }));
+    }
     const svg = this.renderRoot.querySelector('svg');
     if (!svg) return;
     svg.querySelector('.u-scene-handles')?.remove();
@@ -148,5 +173,6 @@ declare global {
   }
   interface HTMLElementEventMap {
     'u-scene-param': CustomEvent<USceneParamDetail>;
+    'u-scene-error': CustomEvent<USceneErrorDetail>;
   }
 }

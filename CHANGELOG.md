@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- **`<u-scene>` no longer throws inside its live render on a scene that does not validate.** `renderToSvgString` still throws (a build-time failure is the right answer there), but a throw inside a Lit render stops the host's whole update, so the element now draws nothing and dispatches `u-scene-error` (`{ error }`, bubbling and composed) once per scene. Static and live paths keep one validation rule; only how the failure surfaces differs.
+
 ### Added
 
 - **`normalCurveDiagram`** - the bell of a distribution from its mean and standard deviation: the curve, optional lower and upper limits as dashed lines, the part of the curve outside them shaded, the mean line and a bar from the mean to one sigma; the shares and values beside it are the caller's pre-formatted labels. Handles on the mean (along the axis at the top of the curve) and on the sigma (along the curve at one sigma from the mean, a polyline track because its height changes with sigma) via `handles`, which need `frame: { min, max, sigmaMin }` so the figure keeps one scale while a value is dragged. A mean, limit or handle range outside the frame, crossed limits, or a sigma below `sigmaMin` throw instead of drawing something else. Exports `normalCurveGeometry` and `NORMAL_CURVE_VIEW`.
