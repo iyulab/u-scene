@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { boxLayoutDiagram, BOX_LAYOUT_MAX_BOXES, BOX_LAYOUT_MAX_LAYERS } from './box-layout.js';
-import { boxLayoutGeometry, boxLayoutLimits, BOX_LAYOUT_LEFT, BOX_LAYOUT_RIGHT, BOX_LAYOUT_MIN_PX } from './box-layout-geometry.js';
+import { boxLayoutGeometry, boxLayoutLimits, BOX_LAYOUT_LEFT, BOX_LAYOUT_RIGHT, BOX_LAYOUT_MIN_PX, BOX_LAYOUT_RANGED_MAX_HEIGHT } from './box-layout-geometry.js';
 import type { BoxLayoutBox, BoxLayoutInput } from './box-layout-geometry.js';
 import { renderToSvgString } from '../core/render.js';
 import { handlePosition } from '../core/handles.js';
@@ -212,6 +212,35 @@ describe('boxLayoutDiagram - limit handle', () => {
     // different limits and layer counts, same range -> the same view height (the elevation is sized for the range top)
     expect(viewHeightAt(1800, 5)).toBe(viewHeightAt(900, 2));
     expect(viewHeightAt(1800, 5)).toBe(viewHeightAt(2550, 8));
+  });
+
+  it('grows the view for the room above the limit instead of shrinking the boxes to pay for it', () => {
+    const range: [number, number] = [150 + 300, 150 + 2400];
+    const ranged = boxLayoutGeometry({ ...geometryInput(pallet), limitRange: range }, VIEW);
+    const plain = boxLayoutGeometry(geometryInput(pallet), VIEW);
+    // sized for the range top inside the old 400 px, the boxes would be this small
+    const squeezed = (VIEW.maxHeight - 30 - 14 - 30) / (800 + 2550);
+    expect(ranged.scale).toBeGreaterThan(squeezed);
+    expect(ranged.scale).toBeGreaterThan(plain.scale * 0.8);
+    expect(ranged.viewHeight).toBeGreaterThan(VIEW.maxHeight);
+    expect(ranged.viewHeight).toBeLessThanOrEqual(BOX_LAYOUT_RANGED_MAX_HEIGHT + 1e-9);
+  });
+
+  it('never grows a figure that has no handle', () => {
+    expect(boxLayoutGeometry(geometryInput(pallet), VIEW).viewHeight).toBeLessThanOrEqual(VIEW.maxHeight);
+  });
+
+  it('draws the room the handle moves in as a dotted rail under the boxes, from the bottom of the range to its top', () => {
+    const scene = boxLayoutDiagram(withHandle)!;
+    const [h] = scene.handles!;
+    const rail = scene.nodes.find((n) => n.kind === 'line' && n.stroke?.dash?.join(' ') === '1 3');
+    if (!rail || rail.kind !== 'line') throw new Error('no rail');
+    expect([rail.y1, rail.y2].sort((a, b) => a - b)).toEqual([h.track[1].y, h.track[0].y].sort((a, b) => a - b));
+    expect(rail.x1).toBe(h.track[0].x);
+    expect(boxLayoutDiagram(pallet)!.nodes.some((n) => n.kind === 'line' && n.stroke?.dash?.join(' ') === '1 3')).toBe(false);
+    // under the boxes: it comes before the first elevation box in paint order
+    const firstStackBox = scene.nodes.findIndex((n, i) => n.kind === 'rect' && i > scene.nodes.indexOf(rail));
+    expect(scene.nodes.indexOf(rail)).toBeLessThan(firstStackBox);
   });
 
   it('moves the handle along the track as the limit changes: a higher value is higher on screen', () => {

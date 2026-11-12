@@ -84,6 +84,13 @@ export const BOX_LAYOUT_GAP = 30;
 /** A box or layer drawn smaller than this (px) cannot be told apart from its neighbours. */
 export const BOX_LAYOUT_MIN_PX = 2;
 
+/**
+ * The tallest drawing (px) a figure with a limit range may take. The elevation is sized for the top of
+ * the range, so the room above the limit is reserved empty space; the view grows by that much, up to
+ * this, instead of shrinking every box to pay for it.
+ */
+export const BOX_LAYOUT_RANGED_MAX_HEIGHT = 480;
+
 /** One scale for both views: the floor fits the width, and plan + elevation fit the height. */
 export function boxLayoutGeometry(m: BoxLayoutInput, view: BoxLayoutView): BoxLayoutGeometry {
   const stackHeight = m.deckHeight + m.layers * m.boxHeight;
@@ -91,7 +98,8 @@ export function boxLayoutGeometry(m: BoxLayoutInput, view: BoxLayoutView): BoxLa
   const left = Math.max(view.leftGutter ?? 0, BOX_LAYOUT_LEFT);
   const right = Math.max(view.rightGutter ?? 0, BOX_LAYOUT_RIGHT);
   const availW = view.width - left - right;
-  const availH = view.maxHeight - BOX_LAYOUT_TOP - BOX_LAYOUT_BOTTOM - BOX_LAYOUT_GAP;
+  const maxHeight = m.limitRange ? Math.max(view.maxHeight, BOX_LAYOUT_RANGED_MAX_HEIGHT) : view.maxHeight;
+  const availH = maxHeight - BOX_LAYOUT_TOP - BOX_LAYOUT_BOTTOM - BOX_LAYOUT_GAP;
   const scale = Math.min(availW / m.floorLength, availH / (m.floorWidth + elevationUnits));
 
   const x0 = left;

@@ -93,6 +93,9 @@ export function boxLayoutDiagram(m: BoxLayoutDiagramModel): Scene | null {
     { kind: 'rect', ...g.floorRect, fill: { paint: 'primary', opacity: 0.06 }, stroke: { paint: 'ink', width: 1.5 } },
     ...g.planBoxes.map((r): SceneNode => ({ kind: 'rect', ...r, ...box })),
   ];
+  // The room the limit handle moves in, as a dotted rail at the left edge of the elevation: it says what the
+  // empty space above the stack is for. Drawn under the boxes so their outline stays whole.
+  if (g.limitStops) nodes.push({ kind: 'line', x1: g.floorRect.x, y1: g.limitStops[0].y, x2: g.floorRect.x, y2: g.limitStops[1].y, stroke: { paint: 'muted', width: 1, dash: [1, 3] } });
   if (g.deckRect) nodes.push({ kind: 'rect', ...g.deckRect, fill: { paint: 'muted', opacity: 0.35 }, stroke: { paint: 'muted', width: 1 } });
   nodes.push(...g.stackBoxes.map((r): SceneNode => ({ kind: 'rect', ...r, ...box })));
   const left = g.floorRect.x;
