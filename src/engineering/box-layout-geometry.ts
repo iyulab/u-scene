@@ -26,6 +26,12 @@ export interface BoxLayoutInput {
   deckHeight: number;
   /** A height the stack is held to, drawn as a dashed line; the same unit. > 0 when given. */
   limitHeight?: number;
+  /**
+   * Heights (from the floor, same unit) the limit may be moved between - given when the limit has a
+   * handle. The elevation is sized for the top of this range, so the figure keeps its scale while the
+   * limit (and with it the number of layers) changes under a dragging hand.
+   */
+  limitRange?: readonly [number, number];
 }
 
 export interface BoxLayoutView {
@@ -38,6 +44,9 @@ export interface BoxLayoutView {
 }
 
 export interface Rect { x: number; y: number; width: number; height: number; }
+
+/** One end of the limit handle's track: a height from the floor and the point it is drawn at. */
+export interface LimitStop { height: number; x: number; y: number; }
 
 export interface BoxLayoutGeometry {
   /** Unit to px, the same on every axis and in both views. */
@@ -54,6 +63,8 @@ export interface BoxLayoutGeometry {
   groundY: number;
   /** y of the height limit line, when given. */
   limitY?: number;
+  /** The two ends of the limit handle's track (a height from the floor and where it is drawn), when `limitRange` is given. */
+  limitStops?: readonly [LimitStop, LimitStop];
   /** Measured spans for the dimension lines. */
   lengthSpan: { from: Point; to: Point };
   widthSpan: { from: Point; to: Point };
@@ -76,7 +87,7 @@ export const BOX_LAYOUT_MIN_PX = 2;
 /** One scale for both views: the floor fits the width, and plan + elevation fit the height. */
 export function boxLayoutGeometry(m: BoxLayoutInput, view: BoxLayoutView): BoxLayoutGeometry {
   const stackHeight = m.deckHeight + m.layers * m.boxHeight;
-  const elevationUnits = Math.max(stackHeight, m.limitHeight ?? 0);
+  const elevationUnits = Math.max(stackHeight, m.limitHeight ?? 0, m.limitRange?.[1] ?? 0);
   const left = Math.max(view.leftGutter ?? 0, BOX_LAYOUT_LEFT);
   const right = Math.max(view.rightGutter ?? 0, BOX_LAYOUT_RIGHT);
   const availW = view.width - left - right;
@@ -118,6 +129,10 @@ export function boxLayoutGeometry(m: BoxLayoutInput, view: BoxLayoutView): BoxLa
     stackBoxes,
     groundY,
     ...(m.limitHeight !== undefined ? { limitY: groundY - m.limitHeight * scale } : {}),
+    ...(m.limitRange ? { limitStops: [
+      { height: m.limitRange[0], x: x0, y: groundY - m.limitRange[0] * scale },
+      { height: m.limitRange[1], x: x0, y: groundY - m.limitRange[1] * scale },
+    ] as const } : {}),
     lengthSpan: { from: { x: x0, y: y0 }, to: { x: xRight, y: y0 } },
     // upward on screen, so the dimension sits to the left of the floor
     widthSpan: { from: { x: x0, y: y0 + floorRect.height }, to: { x: x0, y: y0 } },

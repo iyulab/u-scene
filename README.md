@@ -71,7 +71,7 @@ plan could no longer show the count).
 
 `boxLayoutDiagram` draws one layer of boxes on a floor in plan and the stack of layers in elevation on
 one scale (a pallet or a container load), with the length, width and stack-height dimensions and an optional
-dashed height limit. The boxes are passed in as placements - it does not count or place them - and it returns `null`
+dashed height limit - which can carry a handle (`handles.limitHeight`) that sets the room above the deck the stack may use. The boxes are passed in as placements - it does not count or place them - and it returns `null`
 when there are no boxes or layers, or when a box or a layer would be drawn under 2 px (`BOX_LAYOUT_MAX_BOXES`,
 `BOX_LAYOUT_MAX_LAYERS`).
 

@@ -3,6 +3,7 @@ import { boxLayoutDiagram, BOX_LAYOUT_MAX_BOXES, BOX_LAYOUT_MAX_LAYERS } from '.
 import { boxLayoutGeometry, boxLayoutLimits, BOX_LAYOUT_LEFT, BOX_LAYOUT_RIGHT, BOX_LAYOUT_MIN_PX } from './box-layout-geometry.js';
 import type { BoxLayoutBox, BoxLayoutInput } from './box-layout-geometry.js';
 import { renderToSvgString } from '../core/render.js';
+import { handlePosition } from '../core/handles.js';
 import type { RectNode } from '../core/types.js';
 
 /** A grid of identical boxes from the floor's corner, as a caller's calculation would place them. */
@@ -179,5 +180,60 @@ describe('boxLayoutDiagram input checks', () => {
 
   it('a box that ends exactly at the floor edge is inside', () => {
     expect(boxLayoutDiagram({ ...pallet, boxes: [{ x: 900, y: 600, length: 300, width: 200 }] })).not.toBeNull();
+  });
+});
+
+describe('boxLayoutDiagram - limit handle', () => {
+  const spec = { min: 300, max: 2400, step: 10, label: 'Maximum stack height', valueText: '1650 mm' };
+  // the limit is measured from the top of the deck: 1800 from the floor = 1650 above a 150 deck
+  const withHandle = { ...pallet, handles: { limitHeight: spec } };
+  const limitLine = (s: ReturnType<typeof boxLayoutDiagram>) => {
+    const n = s!.nodes.find((x) => x.kind === 'line' && x.stroke?.dash?.join(' ') === '5 3');
+    if (!n || n.kind !== 'line') throw new Error('no limit line');
+    return n;
+  };
+
+  it('draws no handle unless asked', () => {
+    expect(boxLayoutDiagram(pallet)!.handles).toBeUndefined();
+  });
+
+  it('puts the handle on the dashed line, at its left end, carrying the limit above the deck', () => {
+    const scene = boxLayoutDiagram(withHandle)!;
+    const [h] = scene.handles!;
+    expect(h).toMatchObject({ id: 'limitHeight', param: 'limitHeight', value: 1650, step: 10, label: 'Maximum stack height', valueText: '1650 mm' });
+    const at = handlePosition(h.track, h.value);
+    const line = limitLine(scene);
+    expect(at.y).toBeCloseTo(line.y1, 6);
+    expect(at.x).toBeCloseTo(line.x1, 6);
+  });
+
+  it('keeps the scale while the limit moves, so the figure does not rescale under a dragging hand', () => {
+    const viewHeightAt = (limit: number, layers: number) => boxLayoutDiagram({ ...withHandle, limitHeight: limit, layers })!.height;
+    // different limits and layer counts, same range -> the same view height (the elevation is sized for the range top)
+    expect(viewHeightAt(1800, 5)).toBe(viewHeightAt(900, 2));
+    expect(viewHeightAt(1800, 5)).toBe(viewHeightAt(2550, 8));
+  });
+
+  it('moves the handle along the track as the limit changes: a higher value is higher on screen', () => {
+    const [h] = boxLayoutDiagram(withHandle)!.handles!;
+    expect(handlePosition(h.track, 2000).y).toBeLessThan(handlePosition(h.track, 1000).y);
+    expect(new Set(h.track.map((s) => s.x)).size).toBe(1);
+  });
+
+  it('rejects a handle without a limit and an empty or negative range', () => {
+    expect(() => boxLayoutDiagram({ ...pallet, limitHeight: undefined, handles: { limitHeight: spec } })).toThrow(TypeError);
+    expect(() => boxLayoutDiagram({ ...withHandle, handles: { limitHeight: { ...spec, min: 500, max: 500 } } })).toThrow(RangeError);
+    expect(() => boxLayoutDiagram({ ...withHandle, handles: { limitHeight: { ...spec, min: -1 } } })).toThrow(RangeError);
+  });
+
+  it('starts the limit label clear of the handle at the line end', () => {
+    const x = (m: typeof pallet) => (boxLayoutDiagram(m)!.nodes.find((n) => n.kind === 'text' && n.text === 'limit 1800 mm') as { x: number }).x;
+    const handle = boxLayoutDiagram(withHandle)!.handles![0].track[0].x;
+    expect(x(withHandle)).toBeGreaterThanOrEqual(handle + 7);
+    expect(x(pallet)).toBeLessThan(x(withHandle));
+  });
+
+  it('is absent from a static render', () => {
+    expect(renderToSvgString(boxLayoutDiagram(withHandle)!)).not.toContain('slider');
   });
 });

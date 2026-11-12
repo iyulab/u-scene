@@ -1,4 +1,5 @@
 import { estimateTextWidth } from '../core/geometry.js';
+import type { Handle, HandleSpec } from '../core/handles.js';
 import type { Scene, SceneNode } from '../core/types.js';
 import { finite, nonNegative, positive } from './model-checks.js';
 import { linearDimensionNodes } from './linear-dimension.js';
@@ -26,6 +27,15 @@ export interface BoxLayoutDiagramModel {
   /** Pre-formatted text; `limit` is shown when `limitHeight` is given. */
   labels: { length: string; width: string; height: string; limit?: string };
   title?: string;
+  /**
+   * A handle on the height limit (needs `limitHeight`): the dashed line is dragged to set the room
+   * above the deck the stack may use. The handle's value, range and step are in that unit - the limit
+   * measured from the top of the deck, `limitHeight - deckHeight` - and the line a drag draws is that
+   * value plus the deck. The elevation is sized for the top of the range, so the figure keeps its
+   * scale while the limit and the number of layers change; the host passes new boxes and layers with
+   * every new value, as with any input.
+   */
+  handles?: { limitHeight?: HandleSpec };
 }
 
 const VIEW: BoxLayoutView & { width: number } = { width: 440, maxHeight: 400 };
@@ -52,6 +62,13 @@ export function boxLayoutDiagram(m: BoxLayoutDiagramModel): Scene | null {
   const deckHeight = m.deckHeight ?? 0;
   nonNegative(deckHeight, 'boxLayoutDiagram deckHeight');
   if (m.limitHeight !== undefined) positive(m.limitHeight, 'boxLayoutDiagram limitHeight');
+  const limitSpec = m.handles?.limitHeight;
+  if (limitSpec) {
+    if (m.limitHeight === undefined) throw new TypeError('u-scene: boxLayoutDiagram handles.limitHeight needs limitHeight');
+    finite(limitSpec.min, 'boxLayoutDiagram handles.limitHeight.min');
+    finite(limitSpec.max, 'boxLayoutDiagram handles.limitHeight.max');
+    if (!(limitSpec.min >= 0 && limitSpec.min < limitSpec.max)) throw new RangeError('u-scene: boxLayoutDiagram handles.limitHeight needs 0 <= min < max');
+  }
   m.boxes.forEach((b, i) => {
     nonNegative(b.x, `boxLayoutDiagram boxes[${i}].x`);
     nonNegative(b.y, `boxLayoutDiagram boxes[${i}].y`);
@@ -67,7 +84,8 @@ export function boxLayoutDiagram(m: BoxLayoutDiagramModel): Scene | null {
   if (m.boxes.length > BOX_LAYOUT_MAX_BOXES || Math.floor(m.layers) > BOX_LAYOUT_MAX_LAYERS) return null;
   const layers = Math.floor(m.layers);
 
-  const g = boxLayoutGeometry({ ...m, layers, deckHeight }, { ...VIEW, leftGutter: gutterFor(m.labels.width), rightGutter: gutterFor(m.labels.height) });
+  const limitRange = limitSpec ? ([deckHeight + limitSpec.min, deckHeight + limitSpec.max] as const) : undefined;
+  const g = boxLayoutGeometry({ ...m, layers, deckHeight, ...(limitRange ? { limitRange } : {}) }, { ...VIEW, leftGutter: gutterFor(m.labels.width), rightGutter: gutterFor(m.labels.height) });
   if (g.minEdgePx < BOX_LAYOUT_MIN_PX || g.layerPx < BOX_LAYOUT_MIN_PX) return null;
 
   const box = { fill: { paint: 'primary' as const, opacity: 0.22 }, stroke: { paint: 'ink' as const, width: 1 } };
@@ -82,7 +100,7 @@ export function boxLayoutDiagram(m: BoxLayoutDiagramModel): Scene | null {
   nodes.push({ kind: 'line', x1: left - 6, y1: g.groundY, x2: right + 6, y2: g.groundY, stroke: { paint: 'ink', width: 1.5 } });
   if (g.limitY !== undefined) {
     nodes.push({ kind: 'line', x1: left, y1: g.limitY, x2: right, y2: g.limitY, stroke: { paint: 'warn', width: 1.25, dash: [5, 3] } });
-    if (m.labels.limit) nodes.push({ kind: 'text', x: left + 2, y: g.limitY - 4, text: m.labels.limit, anchor: 'start', paint: 'warn' });
+    if (m.labels.limit) nodes.push({ kind: 'text', x: left + (limitSpec ? 12 : 2), y: g.limitY - 4, text: m.labels.limit, anchor: 'start', paint: 'warn' });
   }
 
   // The two vertical spans carry their text beside the line (anchored away from the drawing), the
@@ -98,5 +116,14 @@ export function boxLayoutDiagram(m: BoxLayoutDiagramModel): Scene | null {
     nodes.push({ kind: 'text', x, y: (span.from.y + span.to.y) / 2 + 4, text: label, anchor, paint: 'ink-strong' });
   }
 
-  return { width: VIEW.width, height: g.viewHeight, maxWidth: '32rem', ...(m.title ? { title: m.title } : {}), nodes };
+  const handles: Handle[] = [];
+  if (limitSpec && g.limitStops && m.limitHeight !== undefined) {
+    handles.push({
+      id: 'limitHeight', param: 'limitHeight', value: m.limitHeight - deckHeight,
+      track: g.limitStops.map((s) => ({ value: s.height - deckHeight, x: s.x, y: s.y })),
+      ...(limitSpec.step !== undefined ? { step: limitSpec.step } : {}), label: limitSpec.label, valueText: limitSpec.valueText,
+    });
+  }
+
+  return { width: VIEW.width, height: g.viewHeight, maxWidth: '32rem', ...(m.title ? { title: m.title } : {}), nodes, ...(handles.length ? { handles } : {}) };
 }
