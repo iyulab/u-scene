@@ -46,6 +46,28 @@ scene. Values are never rounded here, and the static SVG never contains handles.
     } });
     element.addEventListener('u-scene-param', (e) => setInput(e.detail.param, e.detail.value));
 
+## Using it from another app
+
+The split that keeps a figure honest: your calculation produces the numbers, a small *mapper* of yours carries
+them (and their finished labels) into a preset's model, and u-scene draws. The mapper does no arithmetic of its
+own - a figure that recomputes a value draws one number next to a different one in the text.
+
+    // 1. the calculation (yours)           const result = calculate(input);
+    // 2. the mapper (yours, pure)           const model = toModel(input, result, t);   // values + labels already formatted
+    // 3. the preset (u-scene)               const scene = safe(() => boxLayoutDiagram(model));
+
+- **A preset throws on a bad model and returns `null` when there is nothing to draw.** Build the scene inside a
+  guard so a figure that cannot be drawn costs the figure, not the page: `try { scene = preset(model) } catch { scene = null }`.
+- **No framework needed.** `renderToSvgString(scene)` is a string (safe on a server or at build time); `<u-scene>` is
+  a Lit custom element that draws the same markup and adds handles. A host in any other framework sets the `scene`
+  property on the element, or injects the string.
+- **Handles are one more way to set an input, not a second source of truth.** On `u-scene-param`, put the value in
+  the same state a typed value goes into, recalculate, rebuild the scene. Keep the handle's `step` equal to the
+  input's step so a drag lands on values the input would accept.
+- **Keep a figure's scale steady while a value is dragged** by giving the preset the largest extent the value can
+  reach, not the current one: `frame` on `compositeSectionDiagram`, the handle's `min` / `max` on `boxLayoutDiagram`.
+- **Theme with CSS variables** (below); there is nothing to import.
+
 ## Theming
 
 Tones resolve to CSS custom properties with defaults, so a host themes every scene by
