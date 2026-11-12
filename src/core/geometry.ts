@@ -26,6 +26,16 @@ export function arcPath(cx: number, cy: number, r: number, fromDeg: number, toDe
   return `M ${a.x.toFixed(2)} ${a.y.toFixed(2)} A ${r} ${r} 0 ${largeArc} ${sweep} ${b.x.toFixed(2)} ${b.y.toFixed(2)}`;
 }
 
+/**
+ * What a label of this text needs in width (px): about 7 per character at the label size, 12 for a
+ * full-width one. An estimate - the presets use it to leave room, never to measure.
+ */
+export function estimateTextWidth(text: string): number {
+  let w = 0;
+  for (const ch of text) w += (ch.codePointAt(0) ?? 0) > 0x2e80 ? 12 : 7;
+  return w;
+}
+
 export type LabelAnchor = 'start' | 'middle' | 'end';
 
 export interface LabelPlacement {

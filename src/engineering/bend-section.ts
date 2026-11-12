@@ -1,5 +1,5 @@
 import type { Scene, SceneNode } from '../core/types.js';
-import type { Handle } from '../core/handles.js';
+import type { Handle, HandleSpec } from '../core/handles.js';
 import { finite, nonNegative, positive } from './model-checks.js';
 import { bendSectionGeometry } from './bend-section-geometry.js';
 import type { BendSectionView } from './bend-section-geometry.js';
@@ -25,15 +25,8 @@ export interface BendSectionDiagramModel {
   handles?: { insideRadius?: BendHandleSpec; bendAngle?: BendHandleSpec };
 }
 
-export interface BendHandleSpec {
-  /** Range of the input, min < max. */
-  min: number;
-  max: number;
-  /** One arrow-key step in input units (default a hundredth of the range). */
-  step?: number;
-  label: string;
-  valueText: string;
-}
+/** The bend section's handle request - the shared `HandleSpec`. */
+export type BendHandleSpec = HandleSpec;
 
 const VIEW: BendSectionView = { width: 340, height: 260, padding: 36 };
 

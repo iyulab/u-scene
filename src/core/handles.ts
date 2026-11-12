@@ -36,6 +36,21 @@ export interface Handle {
   label: string;
 }
 
+/**
+ * What a preset asks the host for to offer a handle on one of its inputs: the input's range, its
+ * accessible name and the current value as the host formats it. The preset places the handle on the
+ * figure and builds its track from the same transform that draws the scene.
+ */
+export interface HandleSpec {
+  /** Range of the input, min < max. */
+  min: number;
+  max: number;
+  /** One arrow-key step in input units (default a hundredth of the range). */
+  step?: number;
+  label: string;
+  valueText: string;
+}
+
 export function trackRange(track: readonly HandleStop[]): { min: number; max: number } {
   return { min: track[0].value, max: track[track.length - 1].value };
 }

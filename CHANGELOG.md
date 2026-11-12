@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- **`leaningMemberDiagram`** - a straight member (a prop, a brace, a ramp) leaning on a vertical wall, seen from the side: the ground, the wall, the member as the slanted side of a right triangle with its length, base distance and height dimensioned, the angle at its foot (arc and label), and an optional wedge for a range of acceptable foot angles with a legend entry. The three lengths come from the caller's calculation; they must close into a right triangle (to 0.1 percent) or a `RangeError` is thrown - the drawing never shows a member the numbers do not describe. The scale follows the member length, so the figure does not rescale while the foot is dragged. Handles: `baseDistance` (the foot along the ground) and `height` (the top along the wall), each with a range inside `[0, memberLength]`. Geometry exported as `leaningMemberGeometry`.
+- **`HandleSpec`** - the request a preset takes to offer a handle (range, step, accessible name, value text) is now one exported type; `BendHandleSpec` is an alias of it.
+
 ## [0.5.1] - 2026-10-28
 
 ### Fixed

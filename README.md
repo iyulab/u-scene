@@ -63,7 +63,7 @@ diagram share one value.
 ## Engineering presets
 
 `angleDiagram`, `bendSectionDiagram`, `threadProfileDiagram`, `rectSectionDiagram`,
-`ringSectionDiagram`, `floorPlanDiagram`, `gearMeshDiagram`, `boxLayoutDiagram` - each takes a model of values and
+`ringSectionDiagram`, `floorPlanDiagram`, `gearMeshDiagram`, `boxLayoutDiagram`, `leaningMemberDiagram` - each takes a model of values and
 pre-formatted labels and returns a scene. `angleDiagram` returns `null` when there are no rays to draw, and
 `floorPlanDiagram` returns `null` when `fixtureCount` is zero or less, or above
 `FLOOR_PLAN_MAX_FIXTURES` (638 - beyond it the markers touch in every room shape, so the
@@ -74,6 +74,8 @@ one scale (a pallet or a container load), with the length, width and stack-heigh
 dashed height limit. The boxes are passed in as placements - it does not count or place them - and it returns `null`
 when there are no boxes or layers, or when a box or a layer would be drawn under 2 px (`BOX_LAYOUT_MAX_BOXES`,
 `BOX_LAYOUT_MAX_LAYERS`).
+
+`leaningMemberDiagram` draws a straight member leaning on a vertical wall - its length, base distance and height, the foot angle and an optional wedge for the acceptable angles. Pass the three lengths from your calculation; they must close into a right triangle. Handles on `baseDistance` (the foot) and `height` (the top) are offered by passing a range, label and value text for each.
 
 `gearMeshDiagram` draws one gear, or a driver and a driven gear tangent at the pitch point, as
 circles on one scale (pitch, and tip and root when given) with opposite rotation arrows and the

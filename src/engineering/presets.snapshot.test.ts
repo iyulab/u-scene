@@ -9,6 +9,7 @@ import { ringSectionDiagram } from './ring-section.js';
 import { floorPlanDiagram } from './floor-plan.js';
 import { gearMeshDiagram } from './gear-mesh.js';
 import { boxLayoutDiagram } from './box-layout.js';
+import { leaningMemberDiagram } from './leaning-member.js';
 
 /** One element per line, so a snapshot diff points at the node whose paint, dash or order changed. */
 function svgOf(scene: Scene | null): string {
@@ -124,5 +125,18 @@ describe('preset SVG snapshots', () => {
       title: 'Box layout',
     }));
     await expect(svg).toMatchFileSnapshot('./__snapshots__/box-layout.svg');
+  });
+
+  it('leaningMemberDiagram', async () => {
+    const svg = svgOf(leaningMemberDiagram({
+      memberLength: 6,
+      baseDistance: 1.5,
+      height: Math.sqrt(6 * 6 - 1.5 * 1.5),
+      band: { fromDeg: 70, toDeg: 80, label: 'Safe 70–80°', severity: 'ok' },
+      severity: 'ok',
+      labels: { length: '6.00 m', height: '5.81 m', base: '1.50 m', angle: '75.5°', ground: 'Ground' },
+      title: 'Leaning member',
+    }));
+    await expect(svg).toMatchFileSnapshot('./__snapshots__/leaning-member.svg');
   });
 });

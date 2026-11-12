@@ -9,4 +9,4 @@ export { renderToSvgString } from './core/render.js';
 export { polarPoint, arcPath, boxesOverlap, clampAnchoredX } from './core/geometry.js';
 export type { Point, LabelAnchor, LabelPlacement, LabelBox } from './core/geometry.js';
 export { handlePosition, valueAtPoint, steppedValue, trackRange } from './core/handles.js';
-export type { Handle, HandleStop } from './core/handles.js';
+export type { Handle, HandleSpec, HandleStop } from './core/handles.js';

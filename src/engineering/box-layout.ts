@@ -1,3 +1,4 @@
+import { estimateTextWidth } from '../core/geometry.js';
 import type { Scene, SceneNode } from '../core/types.js';
 import { finite, nonNegative, positive } from './model-checks.js';
 import { linearDimensionNodes } from './linear-dimension.js';
@@ -33,9 +34,7 @@ const VIEW: BoxLayoutView & { width: number } = { width: 440, maxHeight: 400 };
  *  plus the distance of the text from the drawing. Never more than a third of the view, so a very long label cannot
  *  squeeze the drawing out. */
 function gutterFor(label: string): number {
-  let w = 0;
-  for (const ch of label) w += (ch.codePointAt(0) ?? 0) > 0x2e80 ? 12 : 7;
-  return Math.min(Math.ceil(w) + 26, Math.floor(VIEW.width / 3));
+  return Math.min(Math.ceil(estimateTextWidth(label)) + 26, Math.floor(VIEW.width / 3));
 }
 
 /** The most boxes in a layer, and layers in a stack, that can be drawn apart in this view (23,146 boxes, 163 layers) - above them `boxLayoutDiagram` returns `null`. */
