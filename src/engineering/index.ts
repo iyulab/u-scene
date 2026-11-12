@@ -27,3 +27,5 @@ export type { LeaningMemberDiagramModel, LeaningMemberHandleSpecs } from './lean
 export * from './box-layout-geometry.js';
 export { boxLayoutDiagram, BOX_LAYOUT_MAX_BOXES, BOX_LAYOUT_MAX_LAYERS } from './box-layout.js';
 export type { BoxLayoutDiagramModel } from './box-layout.js';
+export { compositeSectionDiagram, compositeSectionGeometry, COMPOSITE_SECTION_BOX } from './composite-section.js';
+export type { CompositeSectionDiagramModel, CompositeSectionGeometry, SectionRect, SectionCircle, SectionDimension } from './composite-section.js';

@@ -10,6 +10,7 @@ import { floorPlanDiagram } from './floor-plan.js';
 import { gearMeshDiagram } from './gear-mesh.js';
 import { boxLayoutDiagram } from './box-layout.js';
 import { leaningMemberDiagram } from './leaning-member.js';
+import { compositeSectionDiagram } from './composite-section.js';
 
 /** One element per line, so a snapshot diff points at the node whose paint, dash or order changed. */
 function svgOf(scene: Scene | null): string {
@@ -138,5 +139,23 @@ describe('preset SVG snapshots', () => {
       title: 'Leaning member',
     }));
     await expect(svg).toMatchFileSnapshot('./__snapshots__/leaning-member.svg');
+  });
+
+  it('compositeSectionDiagram', async () => {
+    const svg = svgOf(compositeSectionDiagram({
+      width: 100,
+      height: 200,
+      rects: [{ x: 0, y: 0, w: 100, h: 15 }, { x: 45, y: 15, w: 10, h: 170 }, { x: 0, y: 185, w: 100, h: 15 }],
+      circles: [],
+      holeRects: [{ x: 47, y: 90, w: 6, h: 20 }],
+      dims: [
+        { key: 'flangeWidth', x1: 0, y1: 200, x2: 100, y2: 200, orientation: 'horizontal' },
+        { key: 'totalHeight', x1: 0, y1: 0, x2: 0, y2: 200, orientation: 'vertical' },
+        { key: 'webThickness', x1: 45, y1: 100, x2: 55, y2: 100, orientation: 'horizontal', centered: true },
+      ],
+      labels: { flangeWidth: 'Flange width 100', totalHeight: 'Total height 200', webThickness: 'Web 10' },
+      title: 'I-section',
+    }));
+    await expect(svg).toMatchFileSnapshot('./__snapshots__/composite-section.svg');
   });
 });
