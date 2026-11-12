@@ -29,3 +29,6 @@ export { boxLayoutDiagram, BOX_LAYOUT_MAX_BOXES, BOX_LAYOUT_MAX_LAYERS } from '.
 export type { BoxLayoutDiagramModel } from './box-layout.js';
 export { compositeSectionDiagram, compositeSectionGeometry, COMPOSITE_SECTION_BOX } from './composite-section.js';
 export type { CompositeSectionDiagramModel, CompositeSectionGeometry, SectionRect, SectionCircle, SectionDimension } from './composite-section.js';
+export * from './normal-curve-geometry.js';
+export { normalCurveDiagram } from './normal-curve.js';
+export type { NormalCurveDiagramModel } from './normal-curve.js';

@@ -11,6 +11,7 @@ import { gearMeshDiagram } from './gear-mesh.js';
 import { boxLayoutDiagram } from './box-layout.js';
 import { leaningMemberDiagram } from './leaning-member.js';
 import { compositeSectionDiagram } from './composite-section.js';
+import { normalCurveDiagram } from './normal-curve.js';
 
 /** One element per line, so a snapshot diff points at the node whose paint, dash or order changed. */
 function svgOf(scene: Scene | null): string {
@@ -157,5 +158,18 @@ describe('preset SVG snapshots', () => {
       title: 'I-section',
     }));
     await expect(svg).toMatchFileSnapshot('./__snapshots__/composite-section.svg');
+  });
+
+  it('normalCurveDiagram', async () => {
+    const svg = svgOf(normalCurveDiagram({
+      mean: 10.02,
+      sigma: 0.05,
+      lsl: 9.85,
+      usl: 10.15,
+      frame: { min: 9.6, max: 10.4, sigmaMin: 0.03 },
+      labels: { mean: 'Mean 10.020', sigma: 'σ 0.050', lsl: 'LSL 9.850', usl: 'USL 10.150', outLow: '0.03 %', outHigh: '0.5 %' },
+      title: 'Normal curve',
+    }));
+    await expect(svg).toMatchFileSnapshot('./__snapshots__/normal-curve.svg');
   });
 });

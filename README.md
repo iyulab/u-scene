@@ -85,7 +85,7 @@ diagram share one value.
 ## Engineering presets
 
 `angleDiagram`, `bendSectionDiagram`, `threadProfileDiagram`, `rectSectionDiagram`,
-`ringSectionDiagram`, `floorPlanDiagram`, `gearMeshDiagram`, `boxLayoutDiagram`, `leaningMemberDiagram`, `compositeSectionDiagram` - each takes a model of values and
+`ringSectionDiagram`, `floorPlanDiagram`, `gearMeshDiagram`, `boxLayoutDiagram`, `leaningMemberDiagram`, `compositeSectionDiagram`, `normalCurveDiagram` - each takes a model of values and
 pre-formatted labels and returns a scene. `angleDiagram` returns `null` when there are no rays to draw, and
 `floorPlanDiagram` returns `null` when `fixtureCount` is zero or less, or above
 `FLOOR_PLAN_MAX_FIXTURES` (638 - beyond it the markers touch in every room shape, so the
@@ -100,6 +100,8 @@ when there are no boxes or layers, or when a box or a layer would be drawn under
 `leaningMemberDiagram` draws a straight member leaning on a vertical wall - its length, base distance and height, the foot angle and an optional wedge for the acceptable angles. Pass the three lengths from your calculation; they must close into a right triangle. Handles on `baseDistance` (the foot) and `height` (the top) are offered by passing a range, label and value text for each.
 
 `compositeSectionDiagram` draws a section from rectangles and circles (solids), voids cut out of them and dimension callouts, on one scale. You decompose the section and pass the primitives; give a callout a handle by key (`handles`) and pass `frame` - the largest extent the dimensions can reach - so the figure keeps its scale while a dimension is dragged.
+
+`normalCurveDiagram` draws the bell of a distribution from its mean and standard deviation, with optional lower and upper limits as dashed lines, the part of the curve outside them shaded, the mean and a bar for one sigma. The curve is the only thing it computes; every share and value printed beside it is yours, already formatted. Handles on the mean (along the axis at the top of the curve) and on the sigma (along the curve at one sigma from the mean) are offered with `handles`; they need `frame` - the axis span and the smallest sigma the inputs can reach - so the figure keeps its scale while a value is dragged.
 
 `gearMeshDiagram` draws one gear, or a driver and a driven gear tangent at the pitch point, as
 circles on one scale (pitch, and tip and root when given) with opposite rotation arrows and the
