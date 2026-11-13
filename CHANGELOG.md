@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-11-14
+
 ### Changed
 
 - **`<u-scene>` no longer throws inside its live render on a scene that does not validate.** `renderToSvgString` still throws (a build-time failure is the right answer there), but a throw inside a Lit render stops the host's whole update, so the element now draws nothing and dispatches `u-scene-error` (`{ error }`, bubbling and composed) once per scene. Static and live paths keep one validation rule; only how the failure surfaces differs.
