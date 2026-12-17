@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-17
+
+### Added
+
+- **`postureDiagram`** - a working posture seen from the side: legs, trunk, neck and head, and one arm down to the hand, drawn from six joint angles (trunk from the vertical; neck and upper arm from the trunk; knee, elbow and wrist from a straight joint). A severity per joint colours the segment that joint turns and its legend mark; the legend text is the caller's. The figure keeps one scale for every posture, growing downward only when a hand passes below the floor. Handles on any joint, each at the far end of the segment it turns, with the track following the arc. Angles outside `POSTURE_ANGLE_LIMITS` throw a `RangeError`; `isDrawablePosture` answers the question without throwing. Geometry exported as `postureGeometry` and `postureTrack`.
+
 ## [0.6.0] - 2026-11-14
 
 ### Changed

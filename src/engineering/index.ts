@@ -32,3 +32,6 @@ export type { CompositeSectionDiagramModel, CompositeSectionGeometry, SectionRec
 export * from './normal-curve-geometry.js';
 export { normalCurveDiagram } from './normal-curve.js';
 export type { NormalCurveDiagramModel } from './normal-curve.js';
+export * from './posture-geometry.js';
+export { postureDiagram } from './posture.js';
+export type { PostureDiagramModel } from './posture.js';

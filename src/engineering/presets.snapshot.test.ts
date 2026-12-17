@@ -12,6 +12,7 @@ import { boxLayoutDiagram } from './box-layout.js';
 import { leaningMemberDiagram } from './leaning-member.js';
 import { compositeSectionDiagram } from './composite-section.js';
 import { normalCurveDiagram } from './normal-curve.js';
+import { postureDiagram } from './posture.js';
 
 /** One element per line, so a snapshot diff points at the node whose paint, dash or order changed. */
 function svgOf(scene: Scene | null): string {
@@ -171,5 +172,15 @@ describe('preset SVG snapshots', () => {
       title: 'Normal curve',
     }));
     await expect(svg).toMatchFileSnapshot('./__snapshots__/normal-curve.svg');
+  });
+
+  it('postureDiagram', async () => {
+    const svg = svgOf(postureDiagram({
+      trunkDeg: 40, neckDeg: -10, kneeDeg: 20, upperArmDeg: 60, lowerArmDeg: 30, wristDeg: 10,
+      severity: { trunkDeg: 'warn', neckDeg: 'ok', kneeDeg: 'ok', upperArmDeg: 'warn', lowerArmDeg: 'alarm', wristDeg: 'info' },
+      labels: { trunkDeg: 'Trunk 40°', neckDeg: 'Neck -10°', kneeDeg: 'Knee 20°', upperArmDeg: 'Upper arm 60°', lowerArmDeg: 'Lower arm 30°', wristDeg: 'Wrist 10°' },
+      title: 'Posture',
+    }));
+    await expect(svg).toMatchFileSnapshot('./__snapshots__/posture.svg');
   });
 });
