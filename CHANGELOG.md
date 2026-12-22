@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-23
+
+### Added
+
+- **`scallopSectionDiagram`** - the ridges a ball-nose cutter leaves between adjacent passes, in section: the machined surface over three passes or more, the ridge height and the stepover dimensioned. The ridge height comes from the caller. The vertical axis is stretched by a whole factor so a ridge of a few micrometres can be seen; `labels.verticalScale(factor)` prints it, and nothing is printed at true scale. A handle on the stepover (`handles.stepover`, needs `frameStepover`). A stepover above twice the radius or a ridge above the radius throws a `RangeError`. Geometry exported as `scallopSectionGeometry`.
+- **`rectSectionDiagram` handles** - `handles: { width, thickness }` at the ends of the two dimension lines. They need `frame: { widthMm, thicknessMm }`, the largest section the drawing area stands for, so the figure keeps its scale and size while a dimension is dragged. In a frame, a side too thin to see is still drawn at the minimum size with the break mark, but the other side keeps its scale.
+- **`ringSectionDiagram` handle on the hole** - `handles: { innerDiameter }` on the edge of the hole, for a ring whose wall is an input of its own: the wall is kept and the outer circle follows. It needs `frameDiameterMm`.
+
 ## [0.7.0] - 2026-12-17
 
 ### Added

@@ -6,6 +6,7 @@
  * No trigonometry is needed; the screen-coordinate conversion simply lives in this file.
  */
 import type { LabelPlacement } from '../core/geometry.js';
+import type { HandleStop } from '../core/handles.js';
 
 export type RectSectionKind = 'opening' | 'strip';
 export type RectSectionSubstrate = 'none' | 'below' | 'embedded';
@@ -18,6 +19,11 @@ export interface RectSectionInput {
   thicknessMm: number;
   /** Plate or substrate drawn underneath (a display-only band - its thickness is not a domain value, so it is not to scale). Default 'none'. */
   substrate?: RectSectionSubstrate;
+  /** The largest width and thickness the drawing area stands for (mm). Fixes the scale, so the figure does not
+   *  rescale while a dimension changes under a hand. Default: the section itself. */
+  frame?: { widthMm: number; thicknessMm: number };
+  /** Value ranges (mm) to build handle tracks for. */
+  handleRanges?: { width?: readonly [number, number]; thickness?: readonly [number, number] };
 }
 
 export interface RectSectionView { width: number; height: number; padding: number; }
@@ -54,6 +60,9 @@ export interface RectSectionGeometry {
   clamped: RectSectionClamp;
   /** Height of the viewBox fitted to the content (<= view.height) - the preset writes it into the scene. */
   viewHeight: number;
+  /** Where the end of a dimension line sits for each value of its range: `width` at the right end of the line
+   *  above the section, `thickness` at the lower end of the line beside it. */
+  handleTracks: { width?: HandleStop[]; thickness?: HandleStop[] };
 }
 
 /** Anything thinner or narrower than this cannot be told apart from a line (px). */
@@ -72,6 +81,8 @@ const RECT_TOP_RESERVE = 34;
 const RECT_BOTTOM_RESERVE = 40;
 const RECT_DIM_OFFSET = 12;
 const RECT_TICK = 4;
+/** Room beside the thickness line when its end carries a handle (px): a thin plate puts the label level with it. */
+const RECT_HANDLE_CLEARANCE = 14;
 
 /**
  * Rectangular section geometry - pure. Both axes share a **single scale** so the
@@ -92,17 +103,19 @@ export function rectSectionGeometry(input: RectSectionInput, view: RectSectionVi
   const availW = Math.max(1, view.width - 2 * pad - RECT_LABEL_GUTTER - 2 * sideReserve);
   const availH = Math.max(1, view.height - 2 * pad - RECT_TOP_RESERVE - RECT_BOTTOM_RESERVE - embeddedExtra);
 
-  const scale = Math.min(availW / W, availH / T);
+  const frame = input.frame;
+  const scale = Math.min(availW / (frame?.widthMm ?? W), availH / (frame?.thicknessMm ?? T));
   let widthPx = W * scale;
   let thicknessPx = T * scale;
   let clamped: RectSectionClamp = 'none';
   if (thicknessPx < RECT_SECTION_MIN_PX) {
     thicknessPx = RECT_SECTION_MIN_PX;
-    widthPx = availW;
+    // In a fixed frame the width keeps its scale: it must not jump under a dragging hand.
+    if (!frame) widthPx = availW;
     clamped = 'width';
   } else if (widthPx < RECT_SECTION_MIN_PX) {
     widthPx = RECT_SECTION_MIN_PX;
-    thicknessPx = availH;
+    if (!frame) thicknessPx = availH;
     clamped = 'thickness';
   }
 
@@ -154,11 +167,25 @@ export function rectSectionGeometry(input: RectSectionInput, view: RectSectionVi
 
   // Lift the label above the break mark (dimension line +-5px) - at 7px the mark scrapes the underside of the glyphs.
   const widthLabel: LabelPlacement = { x: cx, y: dimTop - 10, anchor: 'middle' };
-  const thicknessLabel: LabelPlacement = { x: dimX + 8, y: (yT + yB) / 2 + 4, anchor: 'start' };
+  const thicknessLabel: LabelPlacement = { x: dimX + (input.handleRanges?.thickness ? RECT_HANDLE_CLEARANCE : 8), y: (yT + yB) / 2 + 4, anchor: 'start' };
   // The ratio label sits right under the drawing - pinned to the viewport bottom it would drift away from the drawing when there is a lot of vertical room.
   const drawingBottom = substrateRect ? substrateRect.y + substrateRect.height : yB;
   const ratioLabel: LabelPlacement = { x: cx, y: drawingBottom + 20, anchor: 'middle' };
-  const viewHeight = Math.min(view.height, drawingBottom + 20 + pad);
+  // In a fixed frame the height is the one the thickest section needs, so the figure keeps its size too.
+  const thickestPx = frame ? Math.max(thicknessPx, frame.thicknessMm * scale) : thicknessPx;
+  const viewHeight = Math.min(view.height, drawingBottom - thicknessPx + thickestPx + 20 + pad);
 
-  return { materialRects, substrateRect, widthDimPath, thicknessDimPath, breakPath, widthLabel, thicknessLabel, ratioLabel, scale, widthPx, thicknessPx, clamped, viewHeight };
+  const shownPx = (value: number): number => Math.max(RECT_SECTION_MIN_PX, value * scale);
+  const stops = (range: readonly [number, number] | undefined, at: (px: number) => { x: number; y: number }): HandleStop[] | undefined => {
+    if (!range) return undefined;
+    // Below the minimum visible size the line no longer shrinks: one more stop where that begins.
+    const kink = RECT_SECTION_MIN_PX / scale;
+    const values = kink > range[0] && kink < range[1] ? [range[0], kink, range[1]] : [...range];
+    return values.map((value) => ({ value, ...at(shownPx(value)) }));
+  };
+  const widthTrack = stops(input.handleRanges?.width, (px) => ({ x: cx + px / 2, y: dimTop }));
+  const thicknessTrack = stops(input.handleRanges?.thickness, (px) => ({ x: dimX, y: yT + px }));
+  const handleTracks = { ...(widthTrack ? { width: widthTrack } : {}), ...(thicknessTrack ? { thickness: thicknessTrack } : {}) };
+
+  return { materialRects, substrateRect, widthDimPath, thicknessDimPath, breakPath, widthLabel, thicknessLabel, ratioLabel, scale, widthPx, thicknessPx, clamped, viewHeight, handleTracks };
 }

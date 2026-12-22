@@ -5,6 +5,7 @@
  */
 import { polarPoint } from '../core/geometry.js';
 import type { LabelPlacement } from '../core/geometry.js';
+import type { HandleStop } from '../core/handles.js';
 
 export interface RingSectionInput {
   /** Outer diameter (mm). > 0. */
@@ -17,6 +18,10 @@ export interface RingSectionInput {
   boltCircleDiameterMm?: number;
   /** Optional number of bolt holes (>= 2). */
   boltCount?: number;
+  /** The largest outer diameter the drawing area stands for (mm). Fixes the scale. Default: the ring itself. */
+  frameDiameterMm?: number;
+  /** Value range (mm) of the hole to build a handle track for, the wall staying as it is. */
+  innerDiameterRange?: readonly [number, number];
 }
 
 export interface RingSectionView { width: number; height: number; padding: number; }
@@ -52,7 +57,12 @@ export interface RingSectionGeometry {
   boltHoles?: { cx: number; cy: number; r: number }[];
   /** Anchors of the extra label rows in the right-hand gutter (top to bottom) - they continue below the wall and inner-diameter labels. */
   gutterLabels: LabelPlacement[];
+  /** Points on the hole's edge, down and to the right of the centre, for each hole diameter of the range. */
+  innerDiameterTrack?: HandleStop[];
 }
+
+/** Direction of the hole's handle from the centre (degrees): clear of the dimension lines and the labels. */
+const RING_HANDLE_DEG = -45;
 
 /** A wall thinner than this looks like one line where two circles overlap (px). */
 export const RING_MIN_WALL_PX = 3;
@@ -80,7 +90,8 @@ export function ringSectionGeometry(input: RingSectionInput, view: RingSectionVi
   const pad = view.padding;
   const availW = Math.max(1, view.width - 2 * pad - RING_LABEL_GUTTER);
   const availH = Math.max(1, view.height - 2 * pad - RING_TOP_RESERVE - RING_BOTTOM_RESERVE);
-  const scale = Math.min(availW, availH) / OD;
+  const frameOD = input.frameDiameterMm != null && input.frameDiameterMm > OD ? input.frameDiameterMm : OD;
+  const scale = Math.min(availW, availH) / frameOD;
   const outerRadiusPx = (OD * scale) / 2;
   let innerRadiusPx = (ID * scale) / 2;
   let clamped = false;
@@ -91,7 +102,8 @@ export function ringSectionGeometry(input: RingSectionInput, view: RingSectionVi
   const wallPx = ID > 0 ? outerRadiusPx - innerRadiusPx : outerRadiusPx;
 
   const cx = pad + availW / 2;
-  const cy = pad + RING_TOP_RESERVE + outerRadiusPx;
+  // The centre stays put in a fixed frame: the ring grows about it.
+  const cy = pad + RING_TOP_RESERVE + (frameOD * scale) / 2;
   const f = (n: number): string => n.toFixed(2);
 
   const ringPath = ID > 0 ? `${circlePath(cx, cy, outerRadiusPx)} ${circlePath(cx, cy, innerRadiusPx)}` : circlePath(cx, cy, outerRadiusPx);
@@ -111,7 +123,14 @@ export function ringSectionGeometry(input: RingSectionInput, view: RingSectionVi
     ? { x: cx, y: cy - 8, anchor: 'middle' }
     : { x: gutterX, y: cy + 22, anchor: 'start' };
   const noteLabel: LabelPlacement = { x: cx, y: cy + outerRadiusPx + 22, anchor: 'middle' };
-  const viewHeight = Math.min(view.height, noteLabel.y + pad / 2);
+  const viewHeight = Math.min(view.height, cy + (frameOD * scale) / 2 + 22 + pad / 2);
+
+  let innerDiameterTrack: HandleStop[] | undefined;
+  if (input.innerDiameterRange && ID > 0) {
+    // A clamped wall draws the hole a constant amount smaller than scale; the track carries the same offset.
+    const offsetPx = innerRadiusPx - (ID * scale) / 2;
+    innerDiameterTrack = input.innerDiameterRange.map((value) => ({ value, ...polarPoint(cx, cy, Math.max(0, (value * scale) / 2 + offsetPx), RING_HANDLE_DEG) }));
+  }
 
   let referencePath: string | undefined;
   let referenceRadiusPx: number | undefined;
@@ -147,6 +166,7 @@ export function ringSectionGeometry(input: RingSectionInput, view: RingSectionVi
     outerLabel, innerLabel, wallLabel, noteLabel,
     cx, cy, outerRadiusPx, innerRadiusPx, wallPx, scale, clamped, viewHeight,
     referencePath, referenceRadiusPx, boltCirclePath, boltHoles, gutterLabels,
+    ...(innerDiameterTrack ? { innerDiameterTrack } : {}),
   };
 }
 

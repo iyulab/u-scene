@@ -65,7 +65,7 @@ own - a figure that recomputes a value draws one number next to a different one 
   the same state a typed value goes into, recalculate, rebuild the scene. Keep the handle's `step` equal to the
   input's step so a drag lands on values the input would accept.
 - **Keep a figure's scale steady while a value is dragged** by giving the preset the largest extent the value can
-  reach, not the current one: `frame` on `compositeSectionDiagram`, the handle's `min` / `max` on `boxLayoutDiagram`.
+  reach, not the current one: `frame` on `compositeSectionDiagram` and `rectSectionDiagram`, `frameDiameterMm` on `ringSectionDiagram`, `frameStepover` on `scallopSectionDiagram`, the handle's `min` / `max` on `boxLayoutDiagram`.
 - **Theme with CSS variables** (below); there is nothing to import.
 
 ## Theming
@@ -102,6 +102,8 @@ when there are no boxes or layers, or when a box or a layer would be drawn under
 `compositeSectionDiagram` draws a section from rectangles and circles (solids), voids cut out of them and dimension callouts, on one scale. You decompose the section and pass the primitives; give a callout a handle by key (`handles`) and pass `frame` - the largest extent the dimensions can reach - so the figure keeps its scale while a dimension is dragged.
 
 `normalCurveDiagram` draws the bell of a distribution from its mean and standard deviation, with optional lower and upper limits as dashed lines, the part of the curve outside them shaded, the mean and a bar for one sigma. The curve is the only thing it computes; every share and value printed beside it is yours, already formatted. Handles on the mean (along the axis at the top of the curve) and on the sigma (along the curve at one sigma from the mean) are offered with `handles`; they need `frame` - the axis span and the smallest sigma the inputs can reach - so the figure keeps its scale while a value is dragged.
+
+`scallopSectionDiagram` draws the ridges a ball-nose cutter leaves between adjacent passes. Pass the radius, the stepover and the ridge height from your calculation; the vertical axis is stretched by a whole factor that `labels.verticalScale(factor)` puts into words. A handle on the stepover is offered with `handles` and `frameStepover`.
 
 `postureDiagram` draws a working posture from the side - legs, trunk, neck and head, and one arm down to the hand - from six joint angles in degrees. It does not score the posture: pass a severity per joint and the legend text from your assessment. Twisting and bending sideways are not visible from the side and are not drawn. Angles outside `POSTURE_ANGLE_LIMITS` throw; check with `isDrawablePosture` first. Any joint can carry a handle (`handles`) that turns it.
 
