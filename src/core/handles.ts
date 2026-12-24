@@ -99,3 +99,20 @@ export function steppedValue(handle: Pick<Handle, 'value' | 'track' | 'step'>, s
   const step = handle.step ?? (max - min) / 100;
   return Math.min(max, Math.max(min, handle.value + steps * step));
 }
+
+/**
+ * The value an input with this range and step would accept, nearest to `value` - what a host applies to
+ * the continuous value of `u-scene-param` before it sets its input. Steps count from `min`, like
+ * `<input type="range">`; `max` itself is kept although it may fall between two steps, so a handle
+ * reaches its end. The result carries no binary residue (`0.3`, not `0.30000000000000004`).
+ */
+export function snapToStep(value: number, input: { min: number; max: number; step: number }): number {
+  const { min, max, step } = input;
+  if (![value, min, max, step].every(Number.isFinite) || !(step > 0) || !(min < max)) {
+    throw new TypeError('u-scene: snapToStep needs a finite value, min < max and a step greater than 0');
+  }
+  if (value >= max) return max;
+  if (value <= min) return min;
+  const snapped = Number((min + Math.round((value - min) / step) * step).toPrecision(12));
+  return Math.min(snapped, max);
+}

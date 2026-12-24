@@ -38,3 +38,6 @@ export type { NormalCurveDiagramModel } from './normal-curve.js';
 export * from './posture-geometry.js';
 export { postureDiagram } from './posture.js';
 export type { PostureDiagramModel } from './posture.js';
+export * from './curve-geometry.js';
+export { curveDiagram, CURVE_VIEW } from './curve.js';
+export type { CurveDiagramModel, CurveAxis, CurveSeries, CurveReference, CurveBand, CurveMarker, CurveHandleSpec } from './curve.js';

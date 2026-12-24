@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-24
+
+### Added
+
+- **`curveDiagram`** - one or more calculated curves on two axes, with reference lines, shaded bands and marked points. Ranges, tick labels and value labels come from the caller; a curve that leaves the ranges is cut exactly at the edge of the plot. A marker takes a handle that runs along its curve with the x value as the input, or along `stops` the caller gives for an input that is not the x axis. Labels keep off each other, off the curves and off a close neighbouring line. A marker, tick, reference, band or handle range outside the axes throws. Exports `CURVE_VIEW`, `curveScreenPoint` and `clipCurve`.
+- **`snapToStep(value, { min, max, step })`** - puts the value of a drag on the steps of an input, counted from `min` and without binary residue; both ends stay reachable.
+- README: a hand-written scene with `handles`, and when to use a chart library instead.
+
 ## [0.8.0] - 2026-12-23
 
 ### Added
